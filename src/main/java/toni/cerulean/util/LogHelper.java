@@ -1,32 +1,20 @@
 package toni.cerulean.util;
 
-import toni.cerulean.Common;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.function.Supplier;
 
 public class LogHelper {
-
-    private static boolean initialized = false;
-    private static boolean debugEnabled = false;
-
-    private static void init() {
-        if (!initialized && Common.config != null) {
-            initialized = true;
-            debugEnabled = Common.config.DEBUG_MODE;
-        }
-    }
+    private static final Logger LOG = LoggerFactory.getLogger("Cerulean");
 
     public static void debug(String msg) {
-        init();
-        if (debugEnabled) {
-            Common.LOG.info(msg);
-        }
+        if (Config.get().DEBUG_MODE)
+            LOG.info(msg);
     }
-    
+
     public static void debug(Supplier<String> msg) {
-        init();
-        if (debugEnabled) {
-            Common.LOG.info(msg.get());
-        }
+        if (Config.get().DEBUG_MODE)
+            LOG.info(msg.get());
     }
 }

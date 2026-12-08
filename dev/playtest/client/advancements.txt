@@ -1,0 +1,29 @@
+# Inventory advancements are still granted with every optimization on: one item, a tag, several items at once.
+
+cmd gamemode survival @a
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd advancement revoke @a everything
+cmd give @a minecraft:stick
+cmd clear @a
+wait 40
+java mod_loaded
+java thresholds
+cmd give @a minecraft:cobblestone 3
+wait 40
+check stone_age execute if entity @a[advancements={minecraft:story/mine_stone=true}]
+cmd give @a minecraft:iron_ingot
+wait 40
+check acquire_hardware execute if entity @a[advancements={minecraft:story/smelt_iron=true}]
+cmd give @a minecraft:netherite_helmet
+cmd give @a minecraft:netherite_chestplate
+cmd give @a minecraft:netherite_leggings
+wait 40
+check not_yet_full_set execute unless entity @a[advancements={minecraft:nether/netherite_armor=true}]
+cmd give @a minecraft:netherite_boots
+wait 40
+check full_netherite_set execute if entity @a[advancements={minecraft:nether/netherite_armor=true}]
+cmd give @a minecraft:diamond 5
+wait 40
+check diamonds execute if entity @a[advancements={minecraft:story/mine_diamond=true}]
+cmd gamemode creative @a
+logged director_ran /\[playtest\] finished/

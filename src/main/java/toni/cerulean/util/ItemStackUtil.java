@@ -5,12 +5,8 @@ import toni.cerulean.iface.IItemStackMixin;
 
 public class ItemStackUtil {
     /**
-     * Compare old and new stacks and mark new stack with `lastChangeDecreasedStack`
-     * if those stacks contain the same item, and the size of the new stack is smaller
-     * than the old one.
-     * <br>
-     * When slot content changes, this method is used to determine if change was caused
-     * by decreasing stack size.
+     * When a slot's content changes: if the old and the new stack hold the same item, the new stack remembers the
+     * old stack's size, so that the trigger can tell a stack that shrank or grew from a new one.
      *
      * @param oldStack previous ItemStack
      * @param newStack new ItemStack

@@ -1,0 +1,22 @@
+[
+  {
+    "from": "net.minecraft.advancements.triggers.",
+    "to": "net.minecraft.advancements.criterion.",
+    "when": ">=26.1 <26.3"
+  },
+  {
+    "from": "net.minecraft.advancements.predicates.",
+    "to": "net.minecraft.advancements.criterion.",
+    "when": ">=26.1 <26.3"
+  },
+  {
+    "from": "net.minecraft.advancements.triggers.",
+    "to": "net.minecraft.advancements.critereon.",
+    "when": "<26.1"
+  },
+  {
+    "from": "net.minecraft.advancements.predicates.",
+    "to": "net.minecraft.advancements.critereon.",
+    "when": "<26.1"
+  }
+]

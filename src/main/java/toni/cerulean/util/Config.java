@@ -1,7 +1,7 @@
 package toni.cerulean.util;
 
-import toni.cerulean.Cerulean;
-import toni.cerulean.Common;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,10 +13,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+/**
+ * config/cerulean.yml. Read the first time it is asked for, which is while the mixins are being set up
+ * ({@link MixinPlugin}): before the game and the mod loader's own config systems exist.
+ */
 public class Config {
-
-    private static final String configFileName = Cerulean.ID + ".yml";
+    private static final Logger LOG = LoggerFactory.getLogger("Cerulean");
+    private static final String configFileName = "cerulean.yml";
     private static final Path configPath = Paths.get("config", configFileName);
+    private static Config instance;
 
     public final boolean DEBUG_MODE;
     public final boolean ENABLE_SKIP_TICKS;
@@ -29,7 +34,13 @@ public class Config {
 
     private final Map<String, String> configData = new HashMap<>();
 
-    public Config() {
+    public static synchronized Config get() {
+        if (instance == null)
+            instance = new Config();
+        return instance;
+    }
+
+    private Config() {
         try {
             load();
         } catch (IOException e) {
@@ -53,34 +64,32 @@ public class Config {
         }
         try (Stream<String> lines = Files.lines(configPath)) {
             lines.forEach(line -> {
-                    if (!line.trim().isEmpty() && line.charAt(0) != '#') {
-                        String[] parts = line.split(": ");
-                        if (parts.length != 2) {
-                            throw new RuntimeException("Invalid config parameter:\n" + line);
-                        }
-                        configData.put(parts[0], parts[1]);
+                if (!line.trim().isEmpty() && line.charAt(0) != '#') {
+                    String[] parts = line.split(": ");
+                    if (parts.length != 2) {
+                        throw new RuntimeException("Invalid config parameter: " + line);
                     }
-                });
+                    configData.put(parts[0].trim(), parts[1].trim());
+                }
+            });
         }
     }
 
     private boolean getBoolean(String key, boolean defaultValue) {
         String value = configData.get(key);
         if (value == null) {
-
             try {
-                Common.LOG.error("Appending missing Cerulean option {} to config file", key);
+                LOG.error("Appending missing Cerulean option {} to config file", key);
                 Files.write(
-                        configPath,
-                        ("\n\n" + key + ": " + defaultValue).getBytes(),
-                        StandardOpenOption.APPEND);
+                    configPath,
+                    (System.lineSeparator() + System.lineSeparator() + key + ": " + defaultValue).getBytes(),
+                    StandardOpenOption.APPEND);
             } catch (IOException e) {
-                Common.LOG.error("Unable to append missing option {} to config file: {}", key, e);
+                LOG.error("Unable to append missing option {} to config file: {}", key, e);
             }
 
             return defaultValue;
         }
         return value.equals("true");
     }
-
 }

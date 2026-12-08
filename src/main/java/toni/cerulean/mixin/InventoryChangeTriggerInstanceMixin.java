@@ -1,77 +1,65 @@
 package toni.cerulean.mixin;
 
-import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
-import toni.cerulean.Common;
 import toni.cerulean.iface.IItemPredicateMixin;
+import toni.cerulean.util.Config;
 import toni.cerulean.util.LogHelper;
 
 import java.util.List;
 
-
 @Mixin(InventoryChangeTrigger.TriggerInstance.class)
 abstract class InventoryChangeTriggerInstanceMixin {
+    //? if >=1.21 {
+    @Shadow @Final private List<ItemPredicate> items;
+    //?} else {
+    /*@Shadow @Final private ItemPredicate[] predicates;
+    *///?}
+
     /**
-     * When the game checks if given inventoryChangeTrigger matches changed stack
-     * and this trigger has only one predicate, game only checks if said trigger
-     * matches changed stack.
+     * A trigger with several predicates makes the game check every item in the player's inventory against them,
+     * even when the stack that changed matches none of them: then the trigger cannot be newly fulfilled, and the
+     * scan is skipped.
      * <br>
-     * However, when trigger has multiple predicates, for some reason game doesn't
-     * check them against changed stack at first, but against all the items in
-     * player inventory, even if changed stack doesn't match any of predicates.
-     * <br>
-     * So this injected code checks if any of predicates match the changed stack,
-     * and if not, cancels the full inventory scan.
+     * A trigger with one predicate is only checked against the changed stack: there the count is compared first,
+     * before the heavier item and tag matching (see {@link IItemPredicateMixin#cerulean$fasterMatches}).
      */
     @Inject(method = "matches(Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/ItemStack;III)Z",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;getContainerSize()I", ordinal = 0),
-            locals = LocalCapture.CAPTURE_FAILHARD, cancellable = true)
+            at = @At("HEAD"), cancellable = true)
+    private void cerulean$quickReject(Inventory inventory, ItemStack itemStack, int full, int empty, int occupied, CallbackInfoReturnable<Boolean> cir) {
+        //? if >=1.21 {
+        List<ItemPredicate> list = this.items;
+        //?} else {
+        /*List<ItemPredicate> list = java.util.Arrays.asList(this.predicates);
+        *///?}
+        Config config = Config.get();
 
-    #if mc >= 211
-    public void matches(Inventory inventory, ItemStack itemStack, int full, int empty, int occupied, CallbackInfoReturnable<Boolean> cir, @Local List<ItemPredicate> predicatesList) {
-    #else
-    public void matches(Inventory inventory, ItemStack itemStack, int full, int empty, int occupied, CallbackInfoReturnable<Boolean> cir, @Local List<ItemPredicate> predicatesList) {
-    #endif
-        // If no predicate in list matches the changed item, the trigger not matches
-        if (Common.config.OPTIMIZE_MULTIPLE_PREDICATE_TRIGGER &&
-            #if mc >= 211
-            !predicatesList.removeIf(itemPredicate -> itemPredicate.test(itemStack))
-            #else
-            !predicatesList.removeIf(itemPredicate -> itemPredicate.matches(itemStack))
-            #endif
-        ) {
+        if (list.size() == 1) {
+            if (config.CHECK_COUNT_BEFORE_ITEM_PREDICATE_MATCH && !itemStack.isEmpty()
+                && !((IItemPredicateMixin) (Object) list.get(0)).cerulean$fasterMatches(itemStack)) {
+                cir.setReturnValue(false);
+            }
+        } else if (list.size() > 1 && config.OPTIMIZE_MULTIPLE_PREDICATE_TRIGGER) {
+            for (ItemPredicate predicate : list) {
+                //? if >=1.21 {
+                if (predicate.test(itemStack))
+                    return;
+                //?} else {
+                /*if (predicate.matches(itemStack))
+                    return;
+                *///?}
+            }
+
             LogHelper.debug("Trigger has multiple predicates, and none of them matches changed item. Skipping full inventory check");
             cir.setReturnValue(false);
-            cir.cancel();
-        }
-    }
-
-    /**
-     * Use optimized itemPredicate match
-     */
-    #if mc >= 211
-    @Redirect(method = "matches(Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/ItemStack;III)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/critereon/ItemPredicate;test(Lnet/minecraft/world/item/ItemStack;)Z"))
-    #else
-    @Redirect(method = "matches(Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/ItemStack;III)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/critereon/ItemPredicate;matches(Lnet/minecraft/world/item/ItemStack;)Z"))
-    #endif
-    public boolean itemPredicateMatches(ItemPredicate itemPredicate, ItemStack itemStack) {
-        if (Common.config.CHECK_COUNT_BEFORE_ITEM_PREDICATE_MATCH) {
-            return ((IItemPredicateMixin) (Object) itemPredicate).cerulean$fasterMatches(itemStack);
-        } else {
-            #if mc >= 211
-            return itemPredicate.test(itemStack);
-            #else
-            return itemPredicate.matches(itemStack);
-            #endif
         }
     }
 }

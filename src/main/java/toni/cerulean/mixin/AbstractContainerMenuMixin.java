@@ -31,8 +31,8 @@ abstract class AbstractContainerMenuMixin {
      * replace it with actual item if the slot belongs to player inventory.
      */
     @Redirect(method = "addSlot(Lnet/minecraft/world/inventory/Slot;)Lnet/minecraft/world/inventory/Slot;",
-            at = @At(value="INVOKE", target = "Lnet/minecraft/core/NonNullList;add(Ljava/lang/Object;)Z", ordinal = 1))
-    protected boolean addSlot(NonNullList<ItemStack> lastSlots, Object emptyStack, Slot slot) {
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/core/NonNullList;add(Ljava/lang/Object;)Z", ordinal = 1))
+    private boolean cerulean$addSlot(NonNullList<ItemStack> lastSlots, Object emptyStack, Slot slot) {
         if (slot.container instanceof Inventory && slot.hasItem()) {
             LogHelper.debug(() -> "Adding %s to lastSlots".formatted(slot.getItem()));
             lastSlots.add(slot.getItem());
@@ -48,9 +48,9 @@ abstract class AbstractContainerMenuMixin {
     @Inject(method = "triggerSlotListeners(ILnet/minecraft/world/item/ItemStack;Ljava/util/function/Supplier;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/core/NonNullList;set(ILjava/lang/Object;)Ljava/lang/Object;", shift = At.Shift.AFTER),
             locals = LocalCapture.CAPTURE_FAILSOFT)
-    private void triggerSlotListeners(int slotNumber, ItemStack newStack,
-                                      Supplier<ItemStack> newStackSupplier, CallbackInfo ci,
-                                      ItemStack oldStack, ItemStack newStack1) {
+    private void cerulean$triggerSlotListeners(int slotNumber, ItemStack newStack,
+                                               Supplier<ItemStack> newStackSupplier, CallbackInfo ci,
+                                               ItemStack oldStack, ItemStack newStack1) {
         ItemStackUtil.processItemStackInTriggerSlotListeners(oldStack, newStack1);
     }
 }
